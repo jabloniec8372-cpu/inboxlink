@@ -1,0 +1,7 @@
+requests>=2.31
+cryptography>=42
+keyring>=24
+msal>=1.28
+google-auth>=2.29
+google-auth-oauthlib>=1.2
+pytest>=8

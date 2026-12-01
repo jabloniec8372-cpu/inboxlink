@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InboxLink – interactive demo</title>
+<style>
+  :root{
+    --bg:#f5f3ee; --panel:#fffdf8; --ink:#1d2330; --muted:#677084; --line:#e2ddd2;
+    --accent:#2f5d50; --accent2:#c8742f; --ok:#2e7d4f; --err:#b3412f; --warn:#a8741a;
+    --term:#151a22; --termink:#d9e1ec;
+    --ms:#3b6fb6; --gm:#b5483c; --ic:#5d6470;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:28px 32px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:26px;letter-spacing:-.3px}
+  header h1 span{color:var(--accent)}
+  header p{margin:6px 0 0;color:var(--muted);max-width:900px}
+  .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#efe9dc;color:var(--muted);margin-left:8px;vertical-align:middle}
+  main{display:grid;grid-template-columns:260px 1fr 360px;gap:18px;padding:18px 32px 40px;max-width:1500px}
+  @media(max-width:1150px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .users button,.prov button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;
+    border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 11px;margin-bottom:6px;cursor:pointer;font:inherit;color:inherit}
+  .users button.on,.prov button.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#cfc8b8;display:inline-block;margin-left:3px}
+  .dot.c{background:var(--ok)}
+  .pill{font-size:11px;color:#fff;padding:1px 7px;border-radius:99px}
+  .adduser{display:flex;gap:6px;margin-top:6px}
+  .adduser input{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .actions button{border:0;border-radius:8px;padding:9px 14px;font:600 14px inherit;cursor:pointer;background:var(--accent);color:#fff}
+  .actions button.sec{background:#e9e3d5;color:var(--ink)}
+  .actions button.danger{background:#f3dcd6;color:var(--err)}
+  .actions button:disabled{opacity:.4;cursor:not-allowed}
+  .sim{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);padding:10px 12px;background:#f8f4ea;border-radius:8px}
+  .sim label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .statusline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+  .statusline strong{font-size:18px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  tr.unread td{font-weight:600}
+  .term{background:var(--term);color:var(--termink);border-radius:10px;padding:12px 14px;font:12.5px/1.55 ui-monospace,Consolas,monospace;
+    height:300px;overflow:auto;white-space:pre}
+  .term .cmd{color:#8fd3a8}.term .err{color:#ff9b8a}.term .hint{color:#f0c674}
+  .store{font:12px/1.5 ui-monospace,Consolas,monospace}
+  .store div{padding:6px 8px;border:1px dashed var(--line);border-radius:6px;margin-bottom:6px;word-break:break-all}
+  .store b{color:var(--accent)}
+  .check li{margin-bottom:5px;list-style:none;position:relative;padding-left:24px;font-size:14px}
+  .check li::before{content:"○";position:absolute;left:2px;color:#b9b19f}
+  .check li.done::before{content:"✓";color:var(--ok);font-weight:700}
+  .check{padding:0;margin:0}
+  .modal{position:fixed;inset:0;background:rgba(20,24,32,.45);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal.show{display:flex}
+  .dialog{background:#fff;border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .dialog .tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent2);font-weight:700}
+  .dialog h3{margin:6px 0 10px}
+  .dialog input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;margin:4px 0 10px}
+  .dialog .code{font:700 26px ui-monospace,monospace;letter-spacing:.2em;background:#f3efe4;border-radius:8px;padding:10px;text-align:center;margin:8px 0}
+  .dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  .dialog button{border:0;border-radius:8px;padding:9px 14px;font:600 14px inherit;cursor:pointer;background:var(--accent);color:#fff}
+  .dialog button.sec{background:#e9e3d5;color:var(--ink)}
+  .scope{font-size:13px;background:#f6f3ec;border-radius:8px;padding:8px 10px;margin:8px 0}
+  .note{font-size:13px;color:var(--muted)}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .err-box{background:#fbe9e4;color:var(--err);border-radius:8px;padding:9px 12px;margin:8px 0;font-size:14px;display:none}
+  .err-box .h{color:#7d3a2c;font-size:13px}
+  .ok-box{background:#e6f2ea;color:var(--ok);border-radius:8px;padding:9px 12px;margin:8px 0;font-size:14px;display:none}
+  footer{padding:0 32px 30px;color:var(--muted);font-size:13px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Inbox</span>Link <span class="badge">interactive demo · simulated, no real accounts</span></h1>
+  <p>Three Python scripts for secure inbox access: <b>Outlook / Microsoft 365</b>, <b>Gmail</b> and <b>iCloud Mail</b>.
+  Pick a user and a provider, then click through connect → verify → inbox → reconnect → disconnect.
+  The terminal on the right shows the real command and its output. Use the toggles to trigger error cases.
+  Source code: <a href="https://github.com/jabloniec8372-cpu/inboxlink">github.com/jabloniec8372-cpu/inboxlink</a></p>
+</header>
+
+<main>
+  <section>
+    <div class="card users">
+      <h2>Users (separate connections)</h2>
+      <div id="users"></div>
+      <div class="adduser"><input id="newuser" placeholder="add user id" maxlength="40"><button class="sec" id="addbtn" style="width:auto;margin:0">+</button></div>
+    </div>
+    <div class="card prov" style="margin-top:14px">
+      <h2>Provider</h2>
+      <div id="provs"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <div class="tabs" id="tabs">
+        <button class="on" data-tab="work">Workflow</button>
+        <button data-tab="apple">Apple limitations</button>
+        <button data-tab="config">Provider configuration</button>
+      </div>
+
+      <div id="tab-work">
+        <div class="statusline"><strong id="title"></strong><span id="state"></span></div>
+        <div class="note" id="method"></div>
+        <div class="actions">
+          <button id="b-connect">Connect</button>
+          <button id="b-verify" class="sec">Verify address</button>
+          <button id="b-inbox" class="sec">Open inbox</button>
+          <button id="b-reconnect" class="sec">Reconnect</button>
+          <button id="b-disconnect" class="danger">Disconnect</button>
+        </div>
+        <div class="sim">
+          <b style="color:var(--ink)">Simulate:</b>
+          <label><input type="checkbox" id="s-revoked"> token / password revoked</label>
+          <label><input type="checkbox" id="s-net"> network down</label>
+          <label><input type="checkbox" id="s-wrong"> user signs in with a different account</label>
+        </div>
+        <div class="err-box" id="err"></div>
+        <div class="ok-box" id="ok"></div>
+        <div id="inbox" style="margin-top:12px"></div>
+      </div>
+
+      <div id="tab-apple" style="display:none">
+        <h3 style="margin-top:0">Why iCloud works differently</h3>
+        <table>
+          <tr><th></th><th>Microsoft 365</th><th>Gmail</th><th>iCloud Mail</th></tr>
+          <tr><td>OAuth sign-in for mail apps</td><td>✅</td><td>✅</td><td>❌ not offered by Apple</td></tr>
+          <tr><td>Mail REST API</td><td>✅ Graph</td><td>✅ Gmail API</td><td>❌ none</td></tr>
+          <tr><td>Supported method</td><td>OAuth + API</td><td>OAuth + API</td><td><b>IMAP + app-specific password</b></td></tr>
+          <tr><td>Revoke via API</td><td>partly</td><td>✅</td><td>❌ user revokes on account.apple.com</td></tr>
+          <tr><td>Verify address</td><td><code>/me</code></td><td><code>getProfile</code></td><td>successful IMAP login</td></tr>
+        </table>
+        <ul class="note" style="margin-top:12px">
+          <li>The user must enable two-factor authentication and generate an <b>app-specific password</b> (format <code>xxxx-xxxx-xxxx-xxxx</code>).</li>
+          <li>The script refuses anything else, so the main Apple password can never be stored by mistake.</li>
+          <li>App passwords don't expire on their own, so they are stored encrypted, never in code or logs.</li>
+          <li>Changing the main Apple password revokes all app passwords; the user then runs <code>reconnect</code>.</li>
+          <li>"Sign in with Apple" is identity-only and does not grant mailbox access.</li>
+        </ul>
+      </div>
+
+      <div id="tab-config" style="display:none">
+        <h3 style="margin-top:0">What each provider needs (one-time setup)</h3>
+        <table>
+          <tr><th>Provider</th><th>You configure</th><th>Environment variable</th></tr>
+          <tr><td>Outlook / 365</td><td>App registration in Microsoft Entra ID, public client flows on, delegated <code>User.Read</code> + <code>Mail.Read</code></td><td><code>INBOXLINK_MS_CLIENT_ID</code>, <code>INBOXLINK_MS_TENANT</code></td></tr>
+          <tr><td>Gmail</td><td>Google Cloud project, Gmail API enabled, consent screen, "Desktop app" OAuth client; scope <code>gmail.readonly</code></td><td><code>INBOXLINK_GOOGLE_CLIENT_SECRETS</code></td></tr>
+          <tr><td>iCloud</td><td>Nothing for the developer. Each user creates an app-specific password</td><td>none</td></tr>
+          <tr><td>Storage</td><td>OS credential vault (default) or encrypted files on servers</td><td><code>INBOXLINK_STORE</code>, <code>INBOXLINK_MASTER_KEY</code></td></tr>
+        </table>
+        <p class="note">Gmail note: <code>gmail.readonly</code> is a restricted scope. In "Testing" mode only listed test users can connect and refresh tokens expire after 7 days. A public app needs Google verification and usually a CASA security assessment.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Encrypted credential store (what is on disk)</h2>
+      <div class="store" id="store"></div>
+      <div class="note">One record and one key per user and provider. File names are hashes, so no e-mail addresses appear on disk.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Terminal</h2>
+      <div class="term" id="term"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Your requirements, as you click</h2>
+      <ul class="check" id="check">
+        <li data-k="auth">User authorization with supported methods</li>
+        <li data-k="verify">Verify the connected e-mail address</li>
+        <li data-k="inbox">Inbox access</li>
+        <li data-k="sep">Connections kept separate per user</li>
+        <li data-k="nohard">No hardcoded usernames / passwords</li>
+        <li data-k="store">Credentials / tokens handled securely</li>
+        <li data-k="errors">Clear error handling</li>
+        <li data-k="reconnect">Reconnect option</li>
+        <li data-k="disconnect">Disconnect option</li>
+        <li data-k="apple">Apple limitations explained</li>
+        <li data-k="config">Provider configuration requirements</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="dialog" id="dialog"></div></div>
+
+<footer>Simulated demo: no network calls, no real sign-in pages. The real scripts use MSAL + Microsoft Graph, Google OAuth + Gmail API, and IMAP over TLS for iCloud. Built by Tomasz Dembiński.</footer>
+
+<script>
+const PROV = {
+  outlook:{label:"Outlook / Microsoft 365", color:"var(--ms)", script:"outlook_connect.py",
+    method:"OAuth 2.0 via MSAL (device code or browser + PKCE) → Microsoft Graph · scopes User.Read, Mail.Read"},
+  gmail:{label:"Gmail", color:"var(--gm)", script:"gmail_connect.py",
+    method:"OAuth 2.0 installed-app flow (PKCE, localhost redirect) → Gmail API · scope gmail.readonly"},
+  icloud:{label:"iCloud Mail", color:"var(--ic)", script:"icloud_connect.py",
+    method:"IMAP over TLS (imap.mail.me.com:993) + app-specific password · Apple offers no OAuth for mail"}
+};
+const DEFAULT_EMAIL = {
+  alice:{outlook:"alice@contoso.com", gmail:"alice.demo@gmail.com", icloud:"alice@icloud.com"},
+  bob:{outlook:"bob@fabrikam.org", gmail:"bob.works@gmail.com", icloud:"bob@me.com"},
+};
+const SAMPLE = [
+  ["Accounting <billing@vendor.io>","Invoice #2041 for November","Please find attached the invoice for...",true],
+  ["Sarah Lee <sarah@team.dev>","Re: Monday kickoff","Sounds good, I'll bring the slides...",true],
+  ["Calendar <noreply@calendar.app>","Reminder: dentist 3 PM","This is a reminder for your appointment...",false],
+  ["GitHub <noreply@github.com>","[inboxlink] CI passed on main","All checks have passed for commit...",false],
+  ["Newsletter <hello@weekly.news>","This week in Python","PEP updates, new releases and a tutorial...",false],
+];
+let users = ["alice","bob"];
+let st = {};            // st[user][prov] = {email, since, secret}
+let cur = {user:"alice", prov:"outlook"};
+const done = new Set();
+
+const $ = id => document.getElementById(id);
+const hash = s => { let h=2166136261; for (const c of s) { h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; } return h.toString(16).padStart(8,"0"); };
+const fakeCipher = (s) => "gAAAAAB" + btoa(hash(s+"x")+hash(s)+hash(s+"y")+hash(s+"z")).replace(/=/g,"").slice(0,44) + "…";
+const now = () => new Date().toISOString().slice(0,19)+"Z";
+const rec = () => (st[cur.user]||{})[cur.prov];
+function mark(...k){ k.forEach(x=>done.add(x)); renderCheck(); }
+
+function term(cmd, lines, cls){
+  const t=$("term");
+  t.innerHTML += `<span class="cmd">$ python scripts/${PROV[cur.prov].script} --user ${cur.user} ${cmd}</span>\n`;
+  (lines||[]).forEach(([txt,c]) => t.innerHTML += (c?`<span class="${c}">`:"") + esc(txt) + (c?"</span>":"") + "\n");
+  t.innerHTML += "\n"; t.scrollTop = t.scrollHeight;
+}
+const esc = s => s.replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function showErr(msg, hint, code, cmd){
+  $("ok").style.display="none";
+  $("err").innerHTML = `<b>ERROR:</b> ${esc(msg)}<div class="h">→ ${esc(hint)} · exit code ${code}</div>`;
+  $("err").style.display="block";
+  term(cmd, [["ERROR: "+msg,"err"],["  -> "+hint,"hint"],["(exit code "+code+")","err"]]);
+  mark("errors");
+}
+function showOk(msg){ $("err").style.display="none"; $("ok").textContent=msg; $("ok").style.display="block"; }
+function clearMsgs(){ $("err").style.display="none"; $("ok").style.display="none"; }
+
+function guard(cmd){
+  if ($("s-net").checked){ showErr(`${PROV[cur.prov].label}: network error after 3 retries (1s, 2s backoff).`, "Check the internet connection and try again.", 7, cmd); return false; }
+  return true;
+}
+function needConn(cmd){
+  if (!rec()){ showErr(`No ${PROV[cur.prov].label} connection for user '${cur.user}'.`, "Run the 'connect' command first.", 3, cmd); return false; }
+  if ($("s-revoked").checked){
+    const hint = cur.prov==="icloud" ? "The app-specific password was revoked at account.apple.com. Run 'reconnect' with a new one."
+      : cur.prov==="gmail" ? "Access was revoked or expired (Testing-mode apps expire after 7 days). Run 'reconnect'."
+      : "Microsoft session expired or was revoked. Run 'reconnect'.";
+    showErr("Authorization failed: the stored credentials are no longer accepted.", hint, 4, cmd); return false;
+  }
+  return true;
+}
+
+// ---------- dialogs (clearly simulated, neutral styling) ----------
+function dialog(html){ $("dialog").innerHTML = html; $("modal").classList.add("show"); }
+function closeDialog(){ $("modal").classList.remove("show"); }
+function expected(){ return (DEFAULT_EMAIL[cur.user]||{})[cur.prov] || `${cur.user}@example.com`; }
+
+function connectFlow(isReconnect){
+  const cmd = isReconnect ? "reconnect" : "connect";
+  clearMsgs();
+  if (!guard(cmd)) return;
+  if (isReconnect && !rec()){ needConn(cmd); return; }
+  const pinned = isReconnect ? rec().email : null;
+  const email = expected();
+  const signedAs = $("s-wrong").checked ? "someone.else@example.com" : (pinned || email);
+  const finish = () => {
+    closeDialog();
+    if (pinned && signedAs.toLowerCase() !== pinned.toLowerCase()){
+      showErr(`Signed in as ${signedAs}, but ${pinned} was expected.`, "Sign out in the browser and sign in with the expected account. Old credentials were kept.", 5, cmd); return;
+    }
+    st[cur.user] = st[cur.user] || {};
+    st[cur.user][cur.prov] = {email:signedAs, since:now(), secret:Math.random().toString(36).slice(2)};
+    const word = isReconnect ? "Reconnected" : "Connected";
+    showOk(`${word} ${PROV[cur.prov].label} for user '${cur.user}': ${signedAs}`);
+    const pre = cur.prov==="outlook" ? [["To sign in, use a web browser to open https://microsoft.com/devicelogin and enter the code K7QF-3MWD."]]
+              : cur.prov==="gmail" ? [["Open this URL to authorize Gmail access:"],["https://accounts.google.com/o/oauth2/auth?...&code_challenge_method=S256"]]
+              : [["iCloud e-mail address: "+signedAs],["App-specific password (input hidden): ********"]];
+    term(cmd, [...pre, [`${word} ${PROV[cur.prov].label} for user '${cur.user}': ${signedAs}`]]);
+    mark("auth","nohard","store"); if (isReconnect) mark("reconnect");
+    const connectedUsers = users.filter(u => st[u] && Object.keys(st[u]).length);
+    if (connectedUsers.length >= 2) mark("sep");
+    if (cur.prov==="icloud") mark("apple");
+    render();
+  };
+  window._finish = finish;
+  const banner = `<div class="tag">Simulated sign-in · demo only</div>`;
+  if (cur.prov==="outlook"){
+    dialog(`${banner}<h3>Microsoft device-code sign-in</h3>
+      <p class="note">The script prints a code. The user opens microsoft.com/devicelogin on any device (phone, laptop) and enters it. This works on servers and over SSH, with no password typed into the script.</p>
+      <div class="code">K7QF-3MWD</div>
+      <div class="scope">Permissions requested: <b>User.Read</b> (verify address), <b>Mail.Read</b> (read-only), offline_access (silent refresh)</div>
+      <p class="note">Signing in as: <b>${esc(signedAs)}</b></p>
+      <div class="row"><button class="sec" onclick="closeDialog()">Cancel</button><button onclick="_finish()">Approve sign-in</button></div>`);
+  } else if (cur.prov==="gmail"){
+    dialog(`${banner}<h3>Google OAuth consent</h3>
+      <p class="note">The script opens the browser on Google's consent screen and receives the code on a temporary localhost port (PKCE).</p>
+      <div class="scope">InboxLink wants to: <b>Read your email messages and settings</b> (gmail.readonly)</div>
+      <p class="note">Account: <b>${esc(signedAs)}</b></p>
+      <div class="row"><button class="sec" onclick="closeDialog()">Cancel</button><button onclick="_finish()">Allow</button></div>`);
+  } else {
+    dialog(`${banner}<h3>iCloud: address + app-specific password</h3>
+      <p class="note">Apple has no OAuth for mail. The user creates an app-specific password at account.apple.com (2FA required). Try typing a normal password to see it refused.</p>
+      <label class="note">iCloud e-mail address</label><input id="ic-mail" value="${esc(signedAs)}">
+      <label class="note">App-specific password</label><input id="ic-pw" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value="abcd-efgh-ijkl-mnop">
+      <div class="err-box" id="ic-err"></div>
+      <div class="row"><button class="sec" onclick="closeDialog()">Cancel</button><button onclick="icSubmit()">Connect</button></div>`);
+  }
+  if ($("s-revoked").checked && cur.prov!=="icloud") { /* revoke toggle affects existing tokens only */ }
+}
+window.icSubmit = function(){
+  let pw = $("ic-pw").value.trim().toLowerCase().replace(/\s/g,"");
+  if (/^[a-z]{16}$/.test(pw)) pw = pw.match(/.{4}/g).join("-");
+  if (!/^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$/.test(pw)){
+    $("ic-err").innerHTML = "This does not look like an Apple app-specific password.<div class='h'>→ Generate one at account.apple.com. Never use your main Apple password. (exit code 2)</div>";
+    $("ic-err").style.display="block"; mark("errors","apple"); return;
+  }
+  window._finish();
+};
+
+function verify(){
+  clearMsgs(); const cmd="verify";
+  if (!guard(cmd) || !needConn(cmd)) return;
+  const r = rec();
+  const msg = `Verified: user '${cur.user}' is connected as ${r.email}`;
+  showOk(msg + (cur.prov==="icloud" ? " (proved by a successful IMAP login)" : cur.prov==="gmail" ? " (users.getProfile)" : " (Graph /me)"));
+  term(cmd, [[msg]]); mark("verify");
+}
+function inbox(){
+  clearMsgs(); const cmd="inbox --limit 5";
+  if (!guard(cmd) || !needConn(cmd)) { $("inbox").innerHTML=""; return; }
+  const rows = SAMPLE.map(([f,s,p,u],i) => {
+    const d = new Date(Date.now()-i*3600e3*5).toISOString().slice(0,16).replace("T"," ");
+    return {f,s,p,u,d};
+  });
+  $("inbox").innerHTML = `<table><tr><th></th><th>From</th><th>Subject</th><th>Received</th></tr>${rows.map(r=>
+    `<tr class="${r.u?"unread":""}"><td>${r.u?"●":""}</td><td>${esc(r.f)}</td><td>${esc(r.s)}<div class="note" style="font-weight:400">${esc(r.p)}</div></td><td>${r.d}</td></tr>`).join("")}</table>
+    <p class="note">Read-only: ${cur.prov==="icloud"?"INBOX opened with EXAMINE, BODY.PEEK so messages stay unread":"read-only scope; nothing is modified"}. Also available as JSON with <code>--json</code>.</p>`;
+  term(cmd, rows.map(r => [`${r.u?"*":" "} ${r.d.padEnd(17)}  ${r.f.slice(0,30).padEnd(30)}  ${r.s}`]));
+  mark("inbox");
+}
+function disconnect(){
+  clearMsgs(); const cmd="disconnect";
+  const r = rec();
+  if (!r){ showOk(`User '${cur.user}' had no ${PROV[cur.prov].label} connection.`); term(cmd,[[`User '${cur.user}' had no ${PROV[cur.prov].label} connection.`]]); return; }
+  delete st[cur.user][cur.prov];
+  const extra = cur.prov==="gmail" ? "Token revoked at Google, local record deleted."
+    : cur.prov==="outlook" ? "Local token cache deleted (consent can also be removed at myapps.microsoft.com)."
+    : "Local copy deleted. Revoke the app password at account.apple.com (Apple has no revoke API).";
+  showOk(`Disconnected user '${cur.user}' from ${PROV[cur.prov].label}. ${extra}`);
+  term(cmd, [[`Disconnected user '${cur.user}' from ${PROV[cur.prov].label}.`]]);
+  $("inbox").innerHTML=""; mark("disconnect"); render();
+}
+
+// ---------- rendering ----------
+function render(){
+  $("users").innerHTML = users.map(u => {
+    const dots = Object.keys(PROV).map(p => `<span class="dot ${(st[u]||{})[p]?"c":""}" title="${p}"></span>`).join("");
+    return `<button class="${u===cur.user?"on":""}" data-u="${u}"><span>${esc(u)}</span><span>${dots}</span></button>`;
+  }).join("");
+  $("provs").innerHTML = Object.entries(PROV).map(([k,v]) =>
+    `<button class="${k===cur.prov?"on":""}" data-p="${k}"><span>${v.label}</span><span class="pill" style="background:${v.color}">${(st[cur.user]||{})[k]?"connected":"—"}</span></button>`).join("");
+  const r = rec();
+  $("title").textContent = `${PROV[cur.prov].label} · user '${cur.user}'`;
+  $("state").innerHTML = r ? `<span class="pill" style="background:var(--ok)">connected as ${esc(r.email)}</span>`
+                           : `<span class="pill" style="background:#9a9282">not connected</span>`;
+  $("method").textContent = PROV[cur.prov].method;
+  $("b-connect").textContent = r ? "Connect again" : "Connect";
+  const recs = [];
+  users.forEach(u => Object.keys(PROV).forEach(p => { const x=(st[u]||{})[p]; if (x) recs.push([u,p,x]); }));
+  $("store").innerHTML = recs.length ? recs.map(([u,p,x]) =>
+    `<div><b>${p}-${hash(p+u)}${hash(u+p)}.json</b>  <span style="color:var(--muted)">(user ${esc(u)})</span><br>key: OS vault entry "inboxlink/${p}-${hash(p+u)}…"<br>ciphertext: ${fakeCipher(u+p+x.secret)}</div>`).join("")
+    : `<div style="color:var(--muted)">empty: no user connected yet</div>`;
+}
+function renderCheck(){ document.querySelectorAll("#check li").forEach(li => li.classList.toggle("done", done.has(li.dataset.k))); }
+
+document.addEventListener("click", e => {
+  const u = e.target.closest("[data-u]"); if (u){ cur.user=u.dataset.u; $("inbox").innerHTML=""; clearMsgs(); render(); }
+  const p = e.target.closest("[data-p]"); if (p){ cur.prov=p.dataset.p; $("inbox").innerHTML=""; clearMsgs(); render(); }
+  const t = e.target.closest("[data-tab]");
+  if (t){ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b===t));
+    ["work","apple","config"].forEach(n => $("tab-"+n).style.display = n===t.dataset.tab ? "" : "none");
+    if (t.dataset.tab==="apple") mark("apple"); if (t.dataset.tab==="config") mark("config"); }
+});
+$("b-connect").onclick = () => connectFlow(false);
+$("b-reconnect").onclick = () => connectFlow(true);
+$("b-verify").onclick = verify;
+$("b-inbox").onclick = inbox;
+$("b-disconnect").onclick = disconnect;
+$("addbtn").onclick = () => {
+  const v = $("newuser").value.trim();
+  if (!/^[A-Za-z0-9._@+-]{1,40}$/.test(v)){ $("newuser").style.borderColor="var(--err)"; return; }
+  if (!users.includes(v)) users.push(v);
+  cur.user=v; $("newuser").value=""; $("newuser").style.borderColor=""; render();
+};
+$("modal").addEventListener("click", e => { if (e.target.id==="modal") closeDialog(); });
+$("term").innerHTML = `<span style="color:#8a94a6"># InboxLink demo terminal: every click runs the equivalent command\n# Tip: connect alice to Gmail, then bob, to see per-user separation\n\n</span>`;
+render(); renderCheck();
+</script>
+</body>
+</html>
